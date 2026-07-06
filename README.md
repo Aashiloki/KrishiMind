@@ -6,7 +6,31 @@ It empowers farmers with precise, context-aware advice by orchestrating speciali
 
 ## Architecture Overview
 
-KrishiMind utilizes a multi-agent architecture to handle complex agricultural queries, integrating real-time data and specialized mathematical tools, and delivering the final output in the user's preferred language (Hindi).
+```mermaid
+graph TD
+    A["👨‍🌾 Farmer / User\n(React Frontend)"] -->|HTTP POST /query| B
+
+    subgraph "FastAPI Backend"
+        B["🔀 API Entry Point\n(main.py)"]
+        B --> C
+
+        subgraph "Google ADK Multi-Agent System"
+            C["🧠 Orchestrator Agent\n(gemini-2.5-pro)\n• Analyzes intent\n• Routes to sub-agents\n• Calls MCP tools"]
+            C -->|"Soil data query"| D["🌱 Agronomist Agent\n(gemini-2.5-flash)\n• calculate_npk_ratio()"]
+            C -->|"Hindi translation"| E["🗣️ Translator Agent\n(gemini-2.5-flash)\n• Localizes output"]
+            D -->|"Precise NPK values"| C
+            E -->|"Hindi response"| C
+        end
+
+        subgraph "MCP Data Layer"
+            C <-->|"MCP Client call"| F["📡 MCP Server\n(mcp_server/server.py)"]
+            F --> G["☁️ get_weather()\nMock real-time\nIndian weather data"]
+            F --> H["💰 get_mandi_prices()\nMock real-time\nMandi market rates"]
+        end
+    end
+
+    C -->|"Final Hindi advice"| A
+```
 
 ### The Multi-Agent System (Powered by Google ADK)
 
@@ -41,48 +65,77 @@ KrishiMind/
 │   │   ├── App.jsx           # Chat Interface
 │   │   └── index.css         # Styling
 │   └── package.json          
-├── .env.example              # Environment variables template
+├── .env.example              # ⬅️ Copy this to .env and add your API key
 └── README.md                 # This documentation
 ```
 
 ## Setup Instructions
 
-### 1. Backend Setup
-Navigate to the root directory and set up the Python environment:
+### Prerequisites
+- Python 3.10+
+- Node.js 18+
+- A Google Gemini API key ([get one free here](https://aistudio.google.com/app/apikey))
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/YOUR_USERNAME/KrishiMind.git
+cd KrishiMind
+```
+
+### 2. Configure Environment Variables
+```bash
+# Copy the template and fill in your Gemini API key
+cp .env.example .env
+# Edit .env and set: GEMINI_API_KEY=your_key_here
+```
+
+### 3. Backend Setup
 ```bash
 # Create and activate a virtual environment
 python -m venv venv
-# Windows: venv\Scripts\activate
-# Mac/Linux: source venv/bin/activate
+
+# Windows:
+venv\Scripts\activate
+# Mac/Linux:
+source venv/bin/activate
 
 # Install dependencies
 cd backend
 pip install -r requirements.txt
 ```
 
-### 2. Environment Variables
-Copy the `.env.example` file to `.env` in the root directory and add your API keys:
-```bash
-cp .env.example .env
-# Edit .env and add your GEMINI_API_KEY
-```
-
-### 3. Start the Backend API
+### 4. Start the Backend API
 The FastAPI server will automatically handle spinning up the ADK Orchestrator and connecting to the MCP Server.
 ```bash
-cd backend
 uvicorn main:app --reload --port 8000
 ```
 
-### 4. Frontend Setup
-In a new terminal window, start the React Vite frontend:
+### 5. Frontend Setup
+In a **new terminal window**, start the React Vite frontend:
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-The application will be available at `http://localhost:5173`.
+The application will be available at **`http://localhost:5173`**.
+
+## Core Technologies
+
+| Layer | Technology | Purpose |
+|---|---|---|
+| Frontend | React + Vite | Premium glassmorphism chat dashboard |
+| Backend | FastAPI (Python) | REST API & agent orchestration |
+| Orchestration | Google ADK | Multi-agent coordination |
+| Data Layer | MCP (Model Context Protocol) | Real-time weather & market data |
+| LLM (Reasoning) | Gemini 2.5 Pro | Orchestrator — complex planning |
+| LLM (Execution) | Gemini 2.5 Flash | Sub-agents — fast, targeted tasks |
 
 ## UI Design
-The frontend is built with React and Vite, featuring a premium glassmorphism design with an earthy color palette (greens and browns) reflecting the agricultural theme. It includes micro-animations and a responsive layout to wow the hackathon judges!
+The frontend is built with React and Vite, featuring a premium glassmorphism design with an earthy color palette (greens and browns) reflecting the agricultural theme. It includes micro-animations, live agent trace logs, and a responsive layout.
+
+## Security
+- ✅ Zero API keys or secrets in the codebase
+- ✅ `.env` is listed in `.gitignore`
+- ✅ `.env.example` template provided for easy onboarding
+- ✅ All sensitive config loaded via `python-dotenv` and `os.getenv()`
